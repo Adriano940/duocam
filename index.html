@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0a0a0a; color: #fff; font-family: system-ui, sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+#app { display: flex; flex-direction: column; min-height: 100vh; }
+
+.header { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); border-bottom: 0.5px solid rgba(255,255,255,0.1); }
+.header h1 { font-size: 15px; font-weight: 500; letter-spacing: 0.5px; color: #fff; }
+.header .dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+
+.camera-container { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: #111; }
+
+.cam-wrapper { position: relative; border-radius: 16px; overflow: hidden; background: #1a1a1a; flex: 1; min-height: 200px; display: flex; align-items: center; justify-content: center; border: 0.5px solid rgba(255,255,255,0.1); }
+.cam-wrapper.front { flex: 0 0 38%; }
+.cam-wrapper.back { flex: 1; }
+
+.cam-label { position: absolute; top: 10px; left: 12px; font-size: 11px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.7); background: rgba(0,0,0,0.5); padding: 3px 8px; border-radius: 20px; z-index: 10; }
+
+video { width: 100%; height: 100%; object-fit: cover; display: block; }
+video.mirrored { transform: scaleX(-1); }
+
+.no-cam { display: flex; flex-direction: column; align-items: center; gap: 8px; color: rgba(255,255,255,0.3); font-size: 13px; }
+.no-cam-icon { font-size: 32px; opacity: 0.4; }
+
+.controls { padding: 16px; display: flex; align-items: center; justify-content: space-around; background: rgba(0,0,0,0.8); border-top: 0.5px solid rgba(255,255,255,0.1); }
+
+.shutter-btn { width: 72px; height: 72px; border-radius: 50%; background: #fff; border: 4px solid rgba(255,255,255,0.3); cursor: pointer; transition: transform 0.1s, opacity 0.1s; display: flex; align-items: center; justify-content: center; }
+.shutter-btn:active { transform: scale(0.93); opacity: 0.8; }
+.shutter-inner { width: 56px; height: 56px; border-radius: 50%; background: #fff; border: 2px solid #ccc; }
+
+.icon-btn { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 0.5px solid rgba(255,255,255,0.2); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: background 0.2s; color: #fff; }
+.icon-btn:active { background: rgba(255,255,255,0.25); }
+
+.gallery { display: flex; gap: 4px; overflow-x: auto; padding: 8px 16px; background: #0a0a0a; scrollbar-width: none; }
+.gallery::-webkit-scrollbar { display: none; }
+.gallery-item { flex: 0 0 64px; height: 64px; border-radius: 8px; overflow: hidden; border: 0.5px solid rgba(255,255,255,0.15); cursor: pointer; position: relative; background: #1a1a1a; }
+.gallery-item img { width: 100%; height: 100%; object-fit: cover; }
+.gallery-item .badge { position: absolute; top: 3px; right: 3px; background: rgba(0,0,0,0.7); font-size: 8px; padding: 1px 4px; border-radius: 4px; color: #fff; }
+
+.toast { position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%) translateY(20px); background: rgba(0,0,0,0.85); color: #fff; padding: 8px 20px; border-radius: 20px; font-size: 13px; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; white-space: nowrap; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.1s; }
+.flash.active { opacity: 0.7; }
+
+canvas { display: none; }
+
+.mode-bar { display: flex; justify-content: center; gap: 16px; padding: 8px; background: #0a0a0a; }
+.mode-btn { font-size: 12px; padding: 4px 14px; border-radius: 20px; border: 0.5px solid rgba(255,255,255,0.2); background: transparent; color: rgba(255,255,255,0.5); cursor: pointer; transition: all 0.2s; }
+.mode-btn.active { background: rgba(255,255,255,0.15); color: #fff; border-color: rgba(255,255,255,0.4); }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="header">
+    <h1>📷 DuoCam</h1>
+    <div class="dot" id="recDot" style="display:none"></div>
+    <span style="font-size:12px; color:rgba(255,255,255,0.4);" id="statusTxt">Avvio...</span>
+  </div>
+
+  <div class="mode-bar">
+    <button class="mode-btn active" id="modeBoth" onclick="setMode('both')">Entrambe</button>
+    <button class="mode-btn" id="modeFront" onclick="setMode('front')">Anteriore</button>
+    <button class="mode-btn" id="modeBack" onclick="setMode('back')">Posteriore</button>
+  </div>
+
+  <div class="camera-container" id="camContainer">
+    <div class="cam-wrapper back" id="wrapBack">
+      <span class="cam-label">Posteriore</span>
+      <video id="videoBack" autoplay playsinline></video>
+      <div class="no-cam" id="noBack" style="display:none">
+        <div class="no-cam-icon">📷</div>
+        <div>Fotocamera non disponibile</div>
+      </div>
+    </div>
+    <div class="cam-wrapper front" id="wrapFront">
+      <span class="cam-label">Anteriore</span>
+      <video id="videoFront" autoplay playsinline class="mirrored"></video>
+      <div class="no-cam" id="noFront" style="display:none">
+        <div class="no-cam-icon">🤳</div>
+        <div>Fotocamera non disponibile</div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="canvas"></canvas>
+
+  <div class="controls">
+    <button class="icon-btn" onclick="openGallery()" title="Galleria">🖼️</button>
+    <button class="shutter-btn" onclick="takePhoto()" id="shutterBtn">
+      <div class="shutter-inner"></div>
+    </button>
+    <button class="icon-btn" onclick="toggleMode()" title="Layout">⊞</button>
+  </div>
+
+  <div class="gallery" id="gallery"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="flash" id="flash"></div>
+
+<script>
+let streamBack = null, streamFront = null;
+let photos = [];
+let currentMode = 'both';
+
+const videoBack = document.getElementById('videoBack');
+const videoFront = document.getElementById('videoFront');
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+async function initCameras() {
+  document.getElementById('statusTxt').textContent = 'Avvio camere...';
+  
+  const backOk = await startCamera('environment', videoBack, 'noBack');
+  const frontOk = await startCamera('user', videoFront, 'noFront');
+  
+  if (backOk || frontOk) {
+    document.getElementById('recDot').style.display = 'block';
+    document.getElementById('statusTxt').textContent = backOk && frontOk ? 'Entrambe attive' : backOk ? 'Solo posteriore' : 'Solo anteriore';
+  } else {
+    document.getElementById('statusTxt').textContent = 'Nessuna camera';
+    showToast('Autorizza accesso alla fotocamera e ricarica');
+  }
+}
+
+async function startCamera(facing, videoEl, noId) {
+  try {
+    const constraints = { video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    videoEl.srcObject = stream;
+    if (facing === 'environment') streamBack = stream;
+    else streamFront = stream;
+    document.getElementById(noId).style.display = 'none';
+    videoEl.style.display = 'block';
+    return true;
+  } catch(e) {
+    console.warn('Errore cam ' + facing, e);
+    videoEl.style.display = 'none';
+    document.getElementById(noId).style.display = 'flex';
+    return false;
+  }
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('mode' + mode.charAt(0).toUpperCase() + mode.slice(1)).classList.add('active');
+  
+  const wrapBack = document.getElementById('wrapBack');
+  const wrapFront = document.getElementById('wrapFront');
+  const container = document.getElementById('camContainer');
+  
+  if (mode === 'both') {
+    wrapBack.style.display = 'flex';
+    wrapFront.style.display = 'flex';
+    wrapBack.className = 'cam-wrapper back';
+    wrapFront.className = 'cam-wrapper front';
+    container.style.flexDirection = 'column';
+  } else if (mode === 'back') {
+    wrapBack.style.display = 'flex';
+    wrapFront.style.display = 'none';
+    wrapBack.className = 'cam-wrapper';
+    wrapBack.style.flex = '1';
+  } else {
+    wrapBack.style.display = 'none';
+    wrapFront.style.display = 'flex';
+    wrapFront.className = 'cam-wrapper';
+    wrapFront.style.flex = '1';
+  }
+}
+
+let layoutToggle = false;
+function toggleMode() {
+  const modes = ['both', 'back', 'front'];
+  const idx = modes.indexOf(currentMode);
+  setMode(modes[(idx + 1) % modes.length]);
+  showToast('Modalità: ' + currentMode === 'both' ? 'Entrambe' : currentMode === 'back' ? 'Posteriore' : 'Anteriore');
+}
+
+async function takePhoto() {
+  const flash = document.getElementById('flash');
+  flash.classList.add('active');
+  setTimeout(() => flash.classList.remove('active'), 200);
+
+  const captured = [];
+
+  if ((currentMode === 'both' || currentMode === 'back') && streamBack) {
+    const img = captureFrame(videoBack, 'Posteriore');
+    if (img) captured.push({ url: img, label: 'Post.' });
+  }
+  if ((currentMode === 'both' || currentMode === 'front') && streamFront) {
+    const img = captureFrame(videoFront, 'Anteriore');
+    if (img) captured.push({ url: img, label: 'Ant.' });
+  }
+
+  if (captured.length === 0) {
+    showToast('Nessuna fotocamera attiva');
+    return;
+  }
+
+  let finalUrl;
+  if (captured.length === 2) {
+    finalUrl = combinePictures(captured[0].url, captured[1].url);
+  } else {
+    finalUrl = captured[0].url;
+  }
+
+  photos.unshift({ url: finalUrl, label: captured.length === 2 ? 'DUO' : captured[0].label });
+  renderGallery();
+  showToast(captured.length === 2 ? '📸 Foto DUO salvata!' : '📸 Foto salvata!');
+}
+
+function captureFrame(videoEl, label) {
+  if (videoEl.readyState < 2) return null;
+  const w = videoEl.videoWidth || 640;
+  const h = videoEl.videoHeight || 480;
+  canvas.width = w;
+  canvas.height = h;
+  if (label === 'Anteriore') {
+    ctx.save();
+    ctx.scale(-1, 1);
+    ctx.drawImage(videoEl, -w, 0, w, h);
+    ctx.restore();
+  } else {
+    ctx.drawImage(videoEl, 0, 0, w, h);
+  }
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+function combinePictures(backUrl, frontUrl) {
+  const bImg = new Image(), fImg = new Image();
+  
+  const W = 1280, H = 960;
+  canvas.width = W;
+  canvas.height = H;
+  
+  bImg.src = backUrl;
+  ctx.drawImage(bImg, 0, 0, W, H);
+  
+  fImg.src = frontUrl;
+  const fw = Math.round(W * 0.35), fh = Math.round(H * 0.35);
+  const fx = W - fw - 16, fy = H - fh - 16;
+  
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(fx - 3, fy - 3, fw + 6, fh + 6, 14);
+  ctx.fillStyle = '#000';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(fx, fy, fw, fh, 12);
+  ctx.clip();
+  ctx.drawImage(fImg, fx, fy, fw, fh);
+  ctx.restore();
+  
+  ctx.fillStyle = 'rgba(255,255,255,0.7)';
+  ctx.font = '13px system-ui';
+  ctx.fillText('Anteriore', fx + 6, fy + 18);
+  
+  return canvas.toDataURL('image/jpeg', 0.88);
+}
+
+function renderGallery() {
+  const g = document.getElementById('gallery');
+  g.innerHTML = '';
+  photos.slice(0, 20).forEach((p, i) => {
+    const item = document.createElement('div');
+    item.className = 'gallery-item';
+    item.innerHTML = `<img src="${p.url}" /><span class="badge">${p.label}</span>`;
+    item.onclick = () => downloadPhoto(p.url, i);
+    g.appendChild(item);
+  });
+}
+
+function downloadPhoto(url, i) {
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'duocam_' + Date.now() + '.jpg';
+  a.click();
+  showToast('📥 Download avviato');
+}
+
+function openGallery() {
+  if (photos.length === 0) { showToast('Nessuna foto ancora'); return; }
+  showToast('Tocca una foto per scaricarla');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+  document.getElementById('statusTxt').textContent = 'Browser non supportato';
+  showToast('Usa Chrome o Safari su Android');
+} else {
+  initCameras();
+}
+</script>
+</body>
+</html>
