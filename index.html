@@ -1,310 +1,227 @@
 <!DOCTYPE html>
-<html>
+<html lang="it">
 <head>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DuoCam">
+<meta name="description" content="Scatta foto con entrambe le fotocamere contemporaneamente">
+<title>DuoCam</title>
+<script>
+const manifestData = {
+  name: "DuoCam - Doppia Fotocamera",
+  short_name: "DuoCam",
+  description: "Scatta foto con entrambe le fotocamere contemporaneamente",
+  start_url: "./",
+  display: "standalone",
+  background_color: "#0a0a0a",
+  theme_color: "#0a0a0a",
+  orientation: "portrait",
+  icons: [
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%230a0a0a'/%3E%3Ccircle cx='96' cy='96' r='48' fill='none' stroke='white' stroke-width='8'/%3E%3Ccircle cx='96' cy='96' r='28' fill='white'/%3E%3Ccircle cx='148' cy='44' r='18' fill='none' stroke='white' stroke-width='5'/%3E%3Ccircle cx='148' cy='44' r='10' fill='white'/%3E%3C/svg%3E", sizes: "192x192", type: "image/svg+xml" },
+    { src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='80' fill='%230a0a0a'/%3E%3Ccircle cx='256' cy='256' r='120' fill='none' stroke='white' stroke-width='20'/%3E%3Ccircle cx='256' cy='256' r='70' fill='white'/%3E%3Ccircle cx='400' cy='112' r='50' fill='none' stroke='white' stroke-width='14'/%3E%3Ccircle cx='400' cy='112' r='28' fill='white'/%3E%3C/svg%3E", sizes: "512x512", type: "image/svg+xml" }
+  ]
+};
+const blob = new Blob([JSON.stringify(manifestData)], {type: 'application/json'});
+const manifestURL = URL.createObjectURL(blob);
+const link = document.createElement('link');
+link.rel = 'manifest';
+link.href = manifestURL;
+document.head.appendChild(link);
+</script>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { background: #0a0a0a; color: #fff; font-family: system-ui, sans-serif; min-height: 100vh; overflow-x: hidden; }
-
-#app { display: flex; flex-direction: column; min-height: 100vh; }
-
-.header { padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; background: rgba(255,255,255,0.05); backdrop-filter: blur(10px); border-bottom: 0.5px solid rgba(255,255,255,0.1); }
-.header h1 { font-size: 15px; font-weight: 500; letter-spacing: 0.5px; color: #fff; }
-.header .dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: pulse 1.5s infinite; }
-@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
-
-.camera-container { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: #111; }
-
-.cam-wrapper { position: relative; border-radius: 16px; overflow: hidden; background: #1a1a1a; flex: 1; min-height: 200px; display: flex; align-items: center; justify-content: center; border: 0.5px solid rgba(255,255,255,0.1); }
-.cam-wrapper.front { flex: 0 0 38%; }
-.cam-wrapper.back { flex: 1; }
-
-.cam-label { position: absolute; top: 10px; left: 12px; font-size: 11px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; color: rgba(255,255,255,0.7); background: rgba(0,0,0,0.5); padding: 3px 8px; border-radius: 20px; z-index: 10; }
-
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root { --accent: #ffffff; --bg: #0a0a0a; --surface: #161616; --surface2: #1f1f1f; --border: rgba(255,255,255,0.08); --text: #ffffff; --text-muted: rgba(255,255,255,0.45); }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif; overflow: hidden; user-select: none; }
+#app { display: flex; flex-direction: column; height: 100dvh; height: 100vh; }
+.header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; padding-top: max(14px, env(safe-area-inset-top)); background: rgba(10,10,10,0.95); border-bottom: 0.5px solid var(--border); z-index: 10; flex-shrink: 0; }
+.logo { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; letter-spacing: -0.3px; }
+.logo-icon { width: 28px; height: 28px; border-radius: 8px; background: var(--surface2); border: 0.5px solid rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; font-size: 15px; }
+.status-pill { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-muted); background: var(--surface); padding: 5px 10px; border-radius: 20px; border: 0.5px solid var(--border); }
+.rec-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; animation: blink 2s ease-in-out infinite; display: none; }
+@keyframes blink { 0%,100%{opacity:1} 60%{opacity:0.3} }
+.mode-bar { display: flex; justify-content: center; gap: 6px; padding: 10px 16px; background: var(--bg); flex-shrink: 0; }
+.mode-btn { font-size: 12px; font-weight: 500; padding: 6px 16px; border-radius: 20px; border: 0.5px solid rgba(255,255,255,0.15); background: transparent; color: var(--text-muted); cursor: pointer; transition: all 0.2s; }
+.mode-btn.active { background: rgba(255,255,255,0.12); color: var(--text); border-color: rgba(255,255,255,0.3); }
+.camera-container { flex: 1; display: flex; flex-direction: column; gap: 3px; padding: 6px; background: #080808; overflow: hidden; min-height: 0; }
+.cam-wrapper { position: relative; border-radius: 14px; overflow: hidden; background: var(--surface); display: flex; align-items: center; justify-content: center; border: 0.5px solid var(--border); transition: all 0.3s ease; }
+.cam-wrapper.back { flex: 1; min-height: 0; }
+.cam-wrapper.front { flex: 0 0 37%; min-height: 0; }
+.cam-wrapper.full { flex: 1; min-height: 0; }
+.cam-wrapper.hidden { display: none; }
+.cam-label { position: absolute; top: 10px; left: 12px; font-size: 10px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: rgba(255,255,255,0.8); background: rgba(0,0,0,0.55); padding: 3px 9px; border-radius: 20px; z-index: 5; }
+.cam-corner { position: absolute; width: 18px; height: 18px; border-color: rgba(255,255,255,0.5); border-style: solid; z-index: 5; opacity: 0; transition: opacity 0.4s; }
+.cam-wrapper.active-cam .cam-corner { opacity: 1; }
+.cam-corner.tl { top: 20px; left: 10px; border-width: 2px 0 0 2px; border-radius: 3px 0 0 0; }
+.cam-corner.tr { top: 20px; right: 10px; border-width: 2px 2px 0 0; border-radius: 0 3px 0 0; }
+.cam-corner.bl { bottom: 10px; left: 10px; border-width: 0 0 2px 2px; border-radius: 0 0 0 3px; }
+.cam-corner.br { bottom: 10px; right: 10px; border-width: 0 2px 2px 0; border-radius: 0 0 3px 0; }
 video { width: 100%; height: 100%; object-fit: cover; display: block; }
 video.mirrored { transform: scaleX(-1); }
-
-.no-cam { display: flex; flex-direction: column; align-items: center; gap: 8px; color: rgba(255,255,255,0.3); font-size: 13px; }
-.no-cam-icon { font-size: 32px; opacity: 0.4; }
-
-.controls { padding: 16px; display: flex; align-items: center; justify-content: space-around; background: rgba(0,0,0,0.8); border-top: 0.5px solid rgba(255,255,255,0.1); }
-
-.shutter-btn { width: 72px; height: 72px; border-radius: 50%; background: #fff; border: 4px solid rgba(255,255,255,0.3); cursor: pointer; transition: transform 0.1s, opacity 0.1s; display: flex; align-items: center; justify-content: center; }
-.shutter-btn:active { transform: scale(0.93); opacity: 0.8; }
-.shutter-inner { width: 56px; height: 56px; border-radius: 50%; background: #fff; border: 2px solid #ccc; }
-
-.icon-btn { width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 0.5px solid rgba(255,255,255,0.2); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: background 0.2s; color: #fff; }
-.icon-btn:active { background: rgba(255,255,255,0.25); }
-
-.gallery { display: flex; gap: 4px; overflow-x: auto; padding: 8px 16px; background: #0a0a0a; scrollbar-width: none; }
-.gallery::-webkit-scrollbar { display: none; }
-.gallery-item { flex: 0 0 64px; height: 64px; border-radius: 8px; overflow: hidden; border: 0.5px solid rgba(255,255,255,0.15); cursor: pointer; position: relative; background: #1a1a1a; }
+.no-cam { display: none; flex-direction: column; align-items: center; gap: 10px; color: var(--text-muted); font-size: 13px; }
+.no-cam-icon { font-size: 36px; opacity: 0.3; }
+.controls { display: flex; align-items: center; justify-content: space-around; padding: 14px 24px; padding-bottom: max(14px, env(safe-area-inset-bottom)); background: rgba(10,10,10,0.97); border-top: 0.5px solid var(--border); flex-shrink: 0; }
+.shutter-btn { width: 74px; height: 74px; border-radius: 50%; background: transparent; border: 3px solid rgba(255,255,255,0.5); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.1s; }
+.shutter-btn:active { transform: scale(0.91); }
+.shutter-inner { width: 60px; height: 60px; border-radius: 50%; background: #fff; transition: background 0.1s; }
+.icon-btn { width: 50px; height: 50px; border-radius: 50%; background: var(--surface); border: 0.5px solid rgba(255,255,255,0.12); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: background 0.2s, transform 0.1s; color: var(--text); }
+.icon-btn:active { background: var(--surface2); transform: scale(0.93); }
+.gallery-strip { display: flex; gap: 4px; overflow-x: auto; padding: 8px 12px; background: var(--bg); scrollbar-width: none; flex-shrink: 0; min-height: 80px; align-items: center; }
+.gallery-strip::-webkit-scrollbar { display: none; }
+.gallery-empty { color: var(--text-muted); font-size: 12px; text-align: center; width: 100%; }
+.gallery-item { flex: 0 0 62px; height: 62px; border-radius: 10px; overflow: hidden; border: 0.5px solid rgba(255,255,255,0.12); cursor: pointer; position: relative; background: var(--surface); transition: transform 0.15s; }
+.gallery-item:active { transform: scale(0.94); }
 .gallery-item img { width: 100%; height: 100%; object-fit: cover; }
-.gallery-item .badge { position: absolute; top: 3px; right: 3px; background: rgba(0,0,0,0.7); font-size: 8px; padding: 1px 4px; border-radius: 4px; color: #fff; }
-
-.toast { position: fixed; bottom: 120px; left: 50%; transform: translateX(-50%) translateY(20px); background: rgba(0,0,0,0.85); color: #fff; padding: 8px 20px; border-radius: 20px; font-size: 13px; opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; white-space: nowrap; }
+.gallery-badge { position: absolute; bottom: 3px; right: 3px; background: rgba(0,0,0,0.75); font-size: 8px; font-weight: 600; padding: 2px 5px; border-radius: 5px; color: #fff; }
+.toast { position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%) translateY(12px); background: rgba(20,20,20,0.92); color: #fff; padding: 9px 20px; border-radius: 22px; font-size: 13px; font-weight: 500; opacity: 0; transition: opacity 0.25s, transform 0.25s; pointer-events: none; white-space: nowrap; border: 0.5px solid rgba(255,255,255,0.12); z-index: 999; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
-.flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.1s; }
-.flash.active { opacity: 0.7; }
-
+.flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.08s; z-index: 998; }
+.flash.go { opacity: 0.65; }
 canvas { display: none; }
-
-.mode-bar { display: flex; justify-content: center; gap: 16px; padding: 8px; background: #0a0a0a; }
-.mode-btn { font-size: 12px; padding: 4px 14px; border-radius: 20px; border: 0.5px solid rgba(255,255,255,0.2); background: transparent; color: rgba(255,255,255,0.5); cursor: pointer; transition: all 0.2s; }
-.mode-btn.active { background: rgba(255,255,255,0.15); color: #fff; border-color: rgba(255,255,255,0.4); }
+.install-banner { display: none; align-items: center; justify-content: space-between; padding: 10px 16px; background: var(--surface); border-bottom: 0.5px solid var(--border); flex-shrink: 0; gap: 10px; }
+.install-banner.visible { display: flex; }
+.install-text { font-size: 12px; color: var(--text-muted); line-height: 1.4; flex: 1; }
+.install-text strong { color: var(--text); }
+.install-btn { font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 20px; border: 0.5px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #fff; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+.install-close { font-size: 18px; color: var(--text-muted); cursor: pointer; padding: 2px 6px; flex-shrink: 0; }
 </style>
 </head>
 <body>
-
 <div id="app">
   <div class="header">
-    <h1>📷 DuoCam</h1>
-    <div class="dot" id="recDot" style="display:none"></div>
-    <span style="font-size:12px; color:rgba(255,255,255,0.4);" id="statusTxt">Avvio...</span>
+    <div class="logo"><div class="logo-icon">📷</div>DuoCam</div>
+    <div class="status-pill"><div class="rec-dot" id="recDot"></div><span id="statusTxt">Avvio...</span></div>
   </div>
-
+  <div class="install-banner" id="installBanner">
+    <div class="install-text"><strong>Aggiungi alla schermata home</strong><br>Usa DuoCam come un'app vera</div>
+    <button class="install-btn" id="installBtn">Installa</button>
+    <span class="install-close" id="installClose">✕</span>
+  </div>
   <div class="mode-bar">
     <button class="mode-btn active" id="modeBoth" onclick="setMode('both')">Entrambe</button>
-    <button class="mode-btn" id="modeFront" onclick="setMode('front')">Anteriore</button>
     <button class="mode-btn" id="modeBack" onclick="setMode('back')">Posteriore</button>
+    <button class="mode-btn" id="modeFront" onclick="setMode('front')">Anteriore</button>
   </div>
-
   <div class="camera-container" id="camContainer">
-    <div class="cam-wrapper back" id="wrapBack">
+    <div class="cam-wrapper back active-cam" id="wrapBack">
       <span class="cam-label">Posteriore</span>
-      <video id="videoBack" autoplay playsinline></video>
-      <div class="no-cam" id="noBack" style="display:none">
-        <div class="no-cam-icon">📷</div>
-        <div>Fotocamera non disponibile</div>
-      </div>
+      <div class="cam-corner tl"></div><div class="cam-corner tr"></div><div class="cam-corner bl"></div><div class="cam-corner br"></div>
+      <video id="videoBack" autoplay playsinline muted></video>
+      <div class="no-cam" id="noBack"><div class="no-cam-icon">📷</div><div>Cam. posteriore non disponibile</div></div>
     </div>
     <div class="cam-wrapper front" id="wrapFront">
       <span class="cam-label">Anteriore</span>
-      <video id="videoFront" autoplay playsinline class="mirrored"></video>
-      <div class="no-cam" id="noFront" style="display:none">
-        <div class="no-cam-icon">🤳</div>
-        <div>Fotocamera non disponibile</div>
-      </div>
+      <div class="cam-corner tl"></div><div class="cam-corner tr"></div><div class="cam-corner bl"></div><div class="cam-corner br"></div>
+      <video id="videoFront" autoplay playsinline muted class="mirrored"></video>
+      <div class="no-cam" id="noFront"><div class="no-cam-icon">🤳</div><div>Cam. anteriore non disponibile</div></div>
     </div>
   </div>
-
   <canvas id="canvas"></canvas>
-
   <div class="controls">
-    <button class="icon-btn" onclick="openGallery()" title="Galleria">🖼️</button>
-    <button class="shutter-btn" onclick="takePhoto()" id="shutterBtn">
-      <div class="shutter-inner"></div>
-    </button>
-    <button class="icon-btn" onclick="toggleMode()" title="Layout">⊞</button>
+    <button class="icon-btn" onclick="openGalleryAction()">🖼️</button>
+    <button class="shutter-btn" onclick="takePhoto()"><div class="shutter-inner"></div></button>
+    <button class="icon-btn" onclick="cycleMode()">⊞</button>
   </div>
-
-  <div class="gallery" id="gallery"></div>
+  <div class="gallery-strip" id="galleryStrip"><div class="gallery-empty">Le foto appariranno qui</div></div>
 </div>
-
 <div class="toast" id="toast"></div>
 <div class="flash" id="flash"></div>
-
 <script>
-let streamBack = null, streamFront = null;
-let photos = [];
-let currentMode = 'both';
-
-const videoBack = document.getElementById('videoBack');
-const videoFront = document.getElementById('videoFront');
-const canvas = document.getElementById('canvas');
-const ctx = canvas.getContext('2d');
-
-async function initCameras() {
-  document.getElementById('statusTxt').textContent = 'Avvio camere...';
-  
-  const backOk = await startCamera('environment', videoBack, 'noBack');
-  const frontOk = await startCamera('user', videoFront, 'noFront');
-  
-  if (backOk || frontOk) {
-    document.getElementById('recDot').style.display = 'block';
-    document.getElementById('statusTxt').textContent = backOk && frontOk ? 'Entrambe attive' : backOk ? 'Solo posteriore' : 'Solo anteriore';
-  } else {
-    document.getElementById('statusTxt').textContent = 'Nessuna camera';
-    showToast('Autorizza accesso alla fotocamera e ricarica');
+'use strict';
+let streamBack=null,streamFront=null,photos=[],currentMode='both',deferredPrompt=null;
+const videoBack=document.getElementById('videoBack'),videoFront=document.getElementById('videoFront'),canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();deferredPrompt=e;document.getElementById('installBanner').classList.add('visible');});
+document.getElementById('installBtn').addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();const{outcome}=await deferredPrompt.userChoice;if(outcome==='accepted')showToast('✅ App installata!');deferredPrompt=null;document.getElementById('installBanner').classList.remove('visible');});
+document.getElementById('installClose').addEventListener('click',()=>{document.getElementById('installBanner').classList.remove('visible');});
+if('serviceWorker'in navigator){const swCode=`self.addEventListener('install',e=>{self.skipWaiting();});self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).catch(()=>new Response('Offline')));});`;const swBlob=new Blob([swCode],{type:'application/javascript'});navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(()=>{});}
+async function initCameras(){
+  document.getElementById('statusTxt').textContent='Avvio camere...';
+  const backOk=await startCamera('environment',videoBack,'noBack');
+  await new Promise(r=>setTimeout(r,600));
+  const frontOk=await startCamera('user',videoFront,'noFront');
+  const dot=document.getElementById('recDot'),st=document.getElementById('statusTxt');
+  if(backOk||frontOk){dot.style.display='block';if(backOk&&frontOk)st.textContent='Entrambe attive';else if(backOk){st.textContent='Solo posteriore';setMode('back');}else{st.textContent='Solo anteriore';setMode('front');}}
+  else{st.textContent='Autorizza fotocamera';showToast('Tocca i 3 puntini → Impostazioni sito → Fotocamera → Consenti');}
+}
+async function startCamera(facing,videoEl,noId){
+  const attempts=[{video:{facingMode:{exact:facing}},audio:false},{video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}},audio:false},{video:{facingMode:facing},audio:false},{video:true,audio:false}];
+  for(const constraints of attempts){
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia(constraints);
+      const track=stream.getVideoTracks()[0];
+      const settings=track.getSettings?track.getSettings():{};
+      if(facing==='user'&&settings.facingMode==='environment'&&streamBack){stream.getTracks().forEach(t=>t.stop());continue;}
+      videoEl.srcObject=stream;
+      if(facing==='environment')streamBack=stream;else streamFront=stream;
+      document.getElementById(noId).style.display='none';
+      videoEl.style.display='block';
+      await videoEl.play();
+      return true;
+    }catch(err){console.warn('Cam '+facing+' failed:',err.name);}
   }
+  videoEl.style.display='none';
+  document.getElementById(noId).style.display='flex';
+  return false;
 }
-
-async function startCamera(facing, videoEl, noId) {
-  try {
-    const constraints = { video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false };
-    const stream = await navigator.mediaDevices.getUserMedia(constraints);
-    videoEl.srcObject = stream;
-    if (facing === 'environment') streamBack = stream;
-    else streamFront = stream;
-    document.getElementById(noId).style.display = 'none';
-    videoEl.style.display = 'block';
-    return true;
-  } catch(e) {
-    console.warn('Errore cam ' + facing, e);
-    videoEl.style.display = 'none';
-    document.getElementById(noId).style.display = 'flex';
-    return false;
-  }
+const MODES=['both','back','front'];
+function setMode(mode){
+  currentMode=mode;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  const ids={both:'modeBoth',back:'modeBack',front:'modeFront'};
+  document.getElementById(ids[mode]).classList.add('active');
+  const wb=document.getElementById('wrapBack'),wf=document.getElementById('wrapFront');
+  wb.className='cam-wrapper';wf.className='cam-wrapper';
+  if(mode==='both'){wb.classList.add('back','active-cam');wf.classList.add('front');}
+  else if(mode==='back'){wb.classList.add('full','active-cam');wf.classList.add('hidden');}
+  else{wb.classList.add('hidden');wf.classList.add('full','active-cam');}
 }
-
-function setMode(mode) {
-  currentMode = mode;
-  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('mode' + mode.charAt(0).toUpperCase() + mode.slice(1)).classList.add('active');
-  
-  const wrapBack = document.getElementById('wrapBack');
-  const wrapFront = document.getElementById('wrapFront');
-  const container = document.getElementById('camContainer');
-  
-  if (mode === 'both') {
-    wrapBack.style.display = 'flex';
-    wrapFront.style.display = 'flex';
-    wrapBack.className = 'cam-wrapper back';
-    wrapFront.className = 'cam-wrapper front';
-    container.style.flexDirection = 'column';
-  } else if (mode === 'back') {
-    wrapBack.style.display = 'flex';
-    wrapFront.style.display = 'none';
-    wrapBack.className = 'cam-wrapper';
-    wrapBack.style.flex = '1';
-  } else {
-    wrapBack.style.display = 'none';
-    wrapFront.style.display = 'flex';
-    wrapFront.className = 'cam-wrapper';
-    wrapFront.style.flex = '1';
-  }
+function cycleMode(){const idx=MODES.indexOf(currentMode);setMode(MODES[(idx+1)%MODES.length]);}
+function takePhoto(){
+  const flash=document.getElementById('flash');flash.classList.add('go');setTimeout(()=>flash.classList.remove('go'),180);
+  const captured=[];
+  if((currentMode==='both'||currentMode==='back')&&streamBack&&videoBack.readyState>=2){const img=captureFrame(videoBack,false);if(img)captured.push({url:img,label:'POST'});}
+  if((currentMode==='both'||currentMode==='front')&&streamFront&&videoFront.readyState>=2){const img=captureFrame(videoFront,true);if(img)captured.push({url:img,label:'ANT'});}
+  if(captured.length===0){showToast('⚠️ Nessuna fotocamera attiva');return;}
+  let finalUrl,label;
+  if(captured.length===2){finalUrl=combinePictures(captured[0].url,captured[1].url);label='DUO';}
+  else{finalUrl=captured[0].url;label=captured[0].label;}
+  photos.unshift({url:finalUrl,label});if(photos.length>30)photos.pop();
+  renderGallery();showToast(label==='DUO'?'📸 Foto DUO scattata!':'📸 Foto scattata!');
 }
-
-let layoutToggle = false;
-function toggleMode() {
-  const modes = ['both', 'back', 'front'];
-  const idx = modes.indexOf(currentMode);
-  setMode(modes[(idx + 1) % modes.length]);
-  showToast('Modalità: ' + currentMode === 'both' ? 'Entrambe' : currentMode === 'back' ? 'Posteriore' : 'Anteriore');
+function captureFrame(videoEl,mirror){
+  const w=videoEl.videoWidth,h=videoEl.videoHeight;if(!w||!h)return null;
+  canvas.width=w;canvas.height=h;ctx.clearRect(0,0,w,h);
+  if(mirror){ctx.save();ctx.scale(-1,1);ctx.drawImage(videoEl,-w,0,w,h);ctx.restore();}
+  else ctx.drawImage(videoEl,0,0,w,h);
+  return canvas.toDataURL('image/jpeg',0.88);
 }
-
-async function takePhoto() {
-  const flash = document.getElementById('flash');
-  flash.classList.add('active');
-  setTimeout(() => flash.classList.remove('active'), 200);
-
-  const captured = [];
-
-  if ((currentMode === 'both' || currentMode === 'back') && streamBack) {
-    const img = captureFrame(videoBack, 'Posteriore');
-    if (img) captured.push({ url: img, label: 'Post.' });
-  }
-  if ((currentMode === 'both' || currentMode === 'front') && streamFront) {
-    const img = captureFrame(videoFront, 'Anteriore');
-    if (img) captured.push({ url: img, label: 'Ant.' });
-  }
-
-  if (captured.length === 0) {
-    showToast('Nessuna fotocamera attiva');
-    return;
-  }
-
-  let finalUrl;
-  if (captured.length === 2) {
-    finalUrl = combinePictures(captured[0].url, captured[1].url);
-  } else {
-    finalUrl = captured[0].url;
-  }
-
-  photos.unshift({ url: finalUrl, label: captured.length === 2 ? 'DUO' : captured[0].label });
-  renderGallery();
-  showToast(captured.length === 2 ? '📸 Foto DUO salvata!' : '📸 Foto salvata!');
+function combinePictures(backUrl,frontUrl){
+  const bImg=new Image(),fImg=new Image();bImg.src=backUrl;fImg.src=frontUrl;
+  const W=1280,H=960;canvas.width=W;canvas.height=H;
+  ctx.drawImage(bImg,0,0,W,H);
+  const fw=Math.round(W*0.34),fh=Math.round(fw*1.1),fx=W-fw-20,fy=H-fh-20,r=14;
+  ctx.save();ctx.shadowColor='rgba(0,0,0,0.6)';ctx.shadowBlur=20;ctx.beginPath();ctx.roundRect(fx-3,fy-3,fw+6,fh+6,r+3);ctx.fillStyle='#000';ctx.fill();ctx.restore();
+  ctx.save();ctx.beginPath();ctx.roundRect(fx,fy,fw,fh,r);ctx.clip();ctx.drawImage(fImg,fx,fy,fw,fh);ctx.restore();
+  ctx.fillStyle='rgba(0,0,0,0.6)';ctx.beginPath();ctx.roundRect(fx+6,fy+6,66,22,11);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,0.85)';ctx.font='500 11px sans-serif';ctx.fillText('Anteriore',fx+12,fy+21);
+  return canvas.toDataURL('image/jpeg',0.9);
 }
-
-function captureFrame(videoEl, label) {
-  if (videoEl.readyState < 2) return null;
-  const w = videoEl.videoWidth || 640;
-  const h = videoEl.videoHeight || 480;
-  canvas.width = w;
-  canvas.height = h;
-  if (label === 'Anteriore') {
-    ctx.save();
-    ctx.scale(-1, 1);
-    ctx.drawImage(videoEl, -w, 0, w, h);
-    ctx.restore();
-  } else {
-    ctx.drawImage(videoEl, 0, 0, w, h);
-  }
-  return canvas.toDataURL('image/jpeg', 0.85);
+function renderGallery(){
+  const strip=document.getElementById('galleryStrip');
+  if(photos.length===0){strip.innerHTML='<div class="gallery-empty">Le foto appariranno qui</div>';return;}
+  strip.innerHTML='';
+  photos.forEach((p,i)=>{const item=document.createElement('div');item.className='gallery-item';item.innerHTML=`<img src="${p.url}" alt="Foto ${i+1}"><span class="gallery-badge">${p.label}</span>`;item.onclick=()=>downloadPhoto(p.url,i);strip.appendChild(item);});
 }
-
-function combinePictures(backUrl, frontUrl) {
-  const bImg = new Image(), fImg = new Image();
-  
-  const W = 1280, H = 960;
-  canvas.width = W;
-  canvas.height = H;
-  
-  bImg.src = backUrl;
-  ctx.drawImage(bImg, 0, 0, W, H);
-  
-  fImg.src = frontUrl;
-  const fw = Math.round(W * 0.35), fh = Math.round(H * 0.35);
-  const fx = W - fw - 16, fy = H - fh - 16;
-  
-  ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(fx - 3, fy - 3, fw + 6, fh + 6, 14);
-  ctx.fillStyle = '#000';
-  ctx.fill();
-  ctx.beginPath();
-  ctx.roundRect(fx, fy, fw, fh, 12);
-  ctx.clip();
-  ctx.drawImage(fImg, fx, fy, fw, fh);
-  ctx.restore();
-  
-  ctx.fillStyle = 'rgba(255,255,255,0.7)';
-  ctx.font = '13px system-ui';
-  ctx.fillText('Anteriore', fx + 6, fy + 18);
-  
-  return canvas.toDataURL('image/jpeg', 0.88);
-}
-
-function renderGallery() {
-  const g = document.getElementById('gallery');
-  g.innerHTML = '';
-  photos.slice(0, 20).forEach((p, i) => {
-    const item = document.createElement('div');
-    item.className = 'gallery-item';
-    item.innerHTML = `<img src="${p.url}" /><span class="badge">${p.label}</span>`;
-    item.onclick = () => downloadPhoto(p.url, i);
-    g.appendChild(item);
-  });
-}
-
-function downloadPhoto(url, i) {
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'duocam_' + Date.now() + '.jpg';
-  a.click();
-  showToast('📥 Download avviato');
-}
-
-function openGallery() {
-  if (photos.length === 0) { showToast('Nessuna foto ancora'); return; }
-  showToast('Tocca una foto per scaricarla');
-}
-
-function showToast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-  clearTimeout(t._timer);
-  t._timer = setTimeout(() => t.classList.remove('show'), 2500);
-}
-
-if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-  document.getElementById('statusTxt').textContent = 'Browser non supportato';
-  showToast('Usa Chrome o Safari su Android');
-} else {
-  initCameras();
-}
+function downloadPhoto(url,i){const a=document.createElement('a');a.href=url;a.download='duocam_'+Date.now()+'.jpg';document.body.appendChild(a);a.click();document.body.removeChild(a);showToast('📥 Salvataggio in corso...');}
+function openGalleryAction(){if(photos.length===0){showToast('Nessuna foto ancora');return;}showToast('Tocca una foto per salvarla');}
+let toastTimer=null;
+function showToast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600);}
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){document.getElementById('statusTxt').textContent='Usa Chrome';showToast('Apri con Chrome su Android');}
+else initCameras();
+let lastTap=0;document.addEventListener('touchend',(e)=>{const now=Date.now();if(now-lastTap<300)e.preventDefault();lastTap=now;},{passive:false});
 </script>
 </body>
 </html>
